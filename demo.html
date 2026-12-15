@@ -54,13 +54,13 @@ ul{list-style:none;margin:0;padding:0}
 .whs li{padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px}
 .whs .bar{grid-column:1/-1}
 .whs b{font-size:24px}
-.chart{display:flex;gap:4px;height:200px;align-items:stretch;border-bottom:2px solid var(--ink)}
-.col{flex:1;display:flex;flex-direction:column;gap:4px}
-.bars{flex:1;display:flex;gap:2px;align-items:end}
+.chart{display:flex;height:224px;align-items:stretch}
+.col{flex:1;display:flex;flex-direction:column}
+.bars{flex:1;display:flex;gap:2px;align-items:end;padding:0 2px;border-bottom:2px solid var(--ink)}
 .bars i{flex:1;min-height:1px}
 .bars .in{background:var(--ink)}.bars .out{background:var(--acc)}
-.col span{font-size:13px;color:var(--mute);text-align:center;transform:translateY(22px);height:0}
-.legend{display:flex;gap:16px;margin-top:30px;font-size:14px;color:var(--mute)}
+.col span{font-size:13px;color:var(--mute);text-align:center;padding-top:4px;line-height:1.3}
+.legend{display:flex;gap:16px;margin-top:10px;font-size:14px;color:var(--mute)}
 .legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
 .io{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:32px;align-items:start}
 form.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}
@@ -270,8 +270,7 @@ function seed(){
   const d0=ymd(addDays(now,-20));
   const open={'RM-001':40,'RM-002':30,'RM-003':260,'RM-004':60,'PK-001':900,'PK-002':90,'PK-003':22,'FG-001':180,'FG-002':150,'FG-003':90};
   items.forEach(i=>push(d0,'조정',i.code,'본사창고',open[i.code],'기초재고',''));
-  push(d0,'조정','FG-001','제2창고',60,'기초재고','');
-  push(d0,'조정','FG-002','제2창고',40,'기초재고','');
+  [['FG-001',150],['FG-002',120],['FG-003',80]].forEach(([c,q])=>push(d0,'조정',c,'제2창고',q,'기초재고',''));
   const fgs=['FG-001','FG-002','FG-003'],cust=['다온마켓','샘플카페 본점','온라인 주문','가온상회'];
   for(let k=-19;k<=0;k++){
     const d=ymd(addDays(now,k));
@@ -287,7 +286,7 @@ function seed(){
     }
     const ns=1+Math.floor(r()*3);
     for(let s=0;s<ns;s++){
-      const fg=fgs[Math.floor(r()*3)],w=r()<.7?'본사창고':'제2창고';
+      const fg=fgs[Math.floor(r()*3)],w=r()<.8?'본사창고':'제2창고';
       push(d,'출고',fg,w,-Math.min(have(fg,w),5+Math.floor(r()*25)),cust[Math.floor(r()*cust.length)],'');
     }
   }
