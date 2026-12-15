@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>재고관리 데모</title>
+<meta name="claude:search" content="소규모 업체용 재고·입출고 관리 웹 앱 데모입니다. 품목을 등록하고 입고·출고·실사조정을 기록하면 창고별 현재고, 재고금액, 안전재고 미달 품목이 바로 계산됩니다. 엑셀에서 복사해 붙여넣어 품목을 일괄 등록하고, 표를 복사해 엑셀로 가져갈 수 있습니다. 간이 WMS, 재고대장, 입출고 관리 프로그램과 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Noto+Sans+KR:wght@400;600;800&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f2ece8);--mute:light-dark(#5e5e5e,#b0a69f);--line:light-dark(#e3e3e3,#3a302b);--soft:light-dark(#f5f5f4,#1d1613);--acc:#ff4a1c;--accs:light-dark(#fff0eb,#3a1a10);--head:light-dark(#111,#000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Sofia Sans Condensed","Noto Sans KR",sans-serif;font-weight:800;line-height:1.05;margin:0}
+a{color:inherit}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+input,select,textarea{min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+textarea{min-height:160px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+header{background:var(--head);color:#fff;padding:20px max(4vw,16px) 0}
+header .top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;color:#cfc8c4;font-size:14px}
+header .acts{display:flex;flex-wrap:wrap;gap:8px}
+header .acts button{background:transparent;color:#fff;border-color:#555}
+header .acts button:hover{border-color:#fff}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav button{border:0;border-radius:6px 6px 0 0;background:transparent;color:#cfc8c4;font-weight:600;padding:0 18px;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:24px max(4vw,16px) 64px;max-width:1240px;margin:0 auto}
+section[hidden]{display:none}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0;border-block:2px solid var(--ink)}
+.k{padding:16px 16px 18px 0;display:grid;gap:6px}
+.k span{font-size:14px;color:var(--mute)}
+.k b{font-size:clamp(30px,4vw,44px)}
+.k.warn b{color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px;margin-top:32px}
+h2{font-size:26px;margin-bottom:14px}
+ul{list-style:none;margin:0;padding:0}
+.low li{padding:10px 0;border-bottom:1px solid var(--line)}
+.lt{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lt span{color:var(--acc);font-weight:600}
+.bar{height:10px;background:var(--soft);margin-top:6px;border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.whs .bar i{background:var(--ink)}
+.whs li{padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px}
+.whs .bar{grid-column:1/-1}
+.whs b{font-size:24px}
+.chart{display:flex;gap:4px;height:200px;align-items:stretch;border-bottom:2px solid var(--ink)}
+.col{flex:1;display:flex;flex-direction:column;gap:4px}
+.bars{flex:1;display:flex;gap:2px;align-items:end}
+.bars i{flex:1;min-height:1px}
+.bars .in{background:var(--ink)}.bars .out{background:var(--acc)}
+.col span{font-size:13px;color:var(--mute);text-align:center;transform:translateY(22px);height:0}
+.legend{display:flex;gap:16px;margin-top:30px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.io{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:32px;align-items:start}
+form.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}
+.seg{grid-column:1/-1;display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg label{flex:1;display:block;color:var(--ink);font-size:16px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;font-weight:600}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:-3px}
+.wide{grid-column:1/-1}
+.scan input{border:2px solid var(--ink);font-size:18px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.msg{grid-column:1/-1;margin:0;color:var(--acc);font-weight:600;min-height:1.5em}
+.side{background:var(--soft);padding:20px;border-radius:8px}
+.side h3{font-size:26px}.side h3 small{font-family:"Instrument Sans","Noto Sans KR",sans-serif;font-size:14px;font-weight:400;color:var(--mute)}
+.big{font-size:56px;margin:12px 0 4px}.big small{font-size:20px}
+.big.warn{color:var(--acc)}
+.mute{color:var(--mute);margin:0 0 14px}
+.side li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.side h4{margin:18px 0 4px;font-size:14px;color:var(--mute);font-weight:600}
+.neg{color:var(--acc)}
+.bar2{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:16px}
+.bar2 label{flex:1 1 160px}
+.bar2 .info{font-size:14px;color:var(--mute);margin-left:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0;white-space:nowrap}
+td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right}
+td.warn{color:var(--acc);font-weight:700}
+td.act{white-space:nowrap;text-align:right}
+td.act button{min-height:36px;padding:0 10px;font-size:14px;margin-left:4px}
+.tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--soft)}
+.tag.t1{background:var(--accs);color:var(--acc)}
+.tag.t2{background:var(--ink);color:var(--bg)}
+.empty{color:var(--mute);padding:16px 0}
+dialog{border:0;border-radius:10px;padding:24px;width:min(560px,calc(100% - 32px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+dialog h2{margin-bottom:16px}
+dialog .row{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--head);color:#fff;padding:8px 8px 8px 18px;border-radius:8px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 30px #0005}
+#toast[hidden]{display:none}
+#toast button{background:transparent;color:#ffb39e;border:0;font-weight:700}
+.note{font-size:13px;color:var(--mute);margin-top:24px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.act{text-align:start}td.r{text-align:start}}
+@media(prefers-reduced-motion:no-preference){.bar i,.bars i{transition:width .3s,height .3s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1>재고 관리</h1>
+      <p>샘플 데이터: 소형 제과 공장 예시 · 입력한 내용은 이 브라우저에만 저장됩니다 · <a href="index.html">서비스 안내</a></p>
+    </div>
+    <div class="acts">
+      <button type="button" id="undo" disabled>실행취소</button>
+      <button type="button" id="backup">백업 복사</button>
+      <button type="button" id="restore">복원</button>
+      <button type="button" id="reset">샘플로 초기화</button>
+      <button type="button" id="blank">빈 상태로 시작</button>
+    </div>
+  </div>
+  <nav role="tablist">
+    <button type="button" role="tab" data-tab="dash" aria-selected="true">현황</button>
+    <button type="button" role="tab" data-tab="io" aria-selected="false">입출고 등록</button>
+    <button type="button" role="tab" data-tab="items" aria-selected="false">품목</button>
+    <button type="button" role="tab" data-tab="log" aria-selected="false">이력</button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-dash">
+    <div class="kpi" id="kpi"></div>
+    <div class="grid">
+      <div>
+        <h2>발주가 필요한 품목</h2>
+        <ul class="low" id="low"></ul>
+      </div>
+      <div>
+        <h2>최근 14일 입출고 금액</h2>
+        <div class="chart" id="chart"></div>
+        <div class="legend"><span><i style="background:var(--ink)"></i>입고</span><span><i style="background:var(--acc)"></i>출고</span></div>
+      </div>
+      <div>
+        <h2>창고별 재고 금액</h2>
+        <ul class="whs" id="whs"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-io" hidden>
+    <div class="io">
+      <form class="f" id="ioForm" autocomplete="off">
+        <div class="seg" role="radiogroup" aria-label="구분">
+          <label><input type="radio" name="ioType" value="입고" checked><span>입고</span></label>
+          <label><input type="radio" name="ioType" value="출고"><span>출고</span></label>
+          <label><input type="radio" name="ioType" value="조정"><span>실사 조정</span></label>
+        </div>
+        <label class="wide scan">바코드 또는 품목코드
+          <input id="scan" placeholder="스캔하거나 코드 입력 후 Enter (예: RM-003)">
+        </label>
+        <p class="hint wide">USB 바코드 스캐너는 키보드처럼 입력되므로 이 칸에 스캔하면 품목이 바로 선택됩니다.</p>
+        <label class="wide">품목<select id="ioItem"></select></label>
+        <label>창고<select id="ioWh"></select></label>
+        <label><span id="qtyLabel">수량</span><input id="ioQty" type="number" inputmode="numeric" min="0" step="1" required></label>
+        <label>일자<input id="ioDate" type="date" required></label>
+        <label>거래처·사유<input id="ioPartner" list="partners"></label>
+        <datalist id="partners"></datalist>
+        <label class="wide">메모<input id="ioMemo"></label>
+        <p class="msg" id="ioMsg" role="alert"></p>
+        <button class="pri wide" type="submit">등록</button>
+      </form>
+      <aside class="side" id="side"></aside>
+    </div>
+  </section>
+
+  <section id="tab-items" hidden>
+    <div class="bar2">
+      <label>검색<input id="iq" placeholder="코드, 품목명, 규격"></label>
+      <button type="button" id="addItem" class="pri">품목 추가</button>
+      <button type="button" id="bulk">엑셀에서 붙여넣기</button>
+      <button type="button" id="copyItems">표 복사</button>
+    </div>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>코드</th><th>품목명</th><th>규격</th><th>단위</th><th class="r">단가</th><th class="r">안전재고</th><th class="r">현재고</th><th class="r">재고금액</th><th></th></tr></thead>
+        <tbody id="itemRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tab-log" hidden>
+    <div class="bar2">
+      <label>시작일<input id="lf" type="date"></label>
+      <label>종료일<input id="lt" type="date"></label>
+      <label>구분<select id="ltype"><option value="">전체</option><option>입고</option><option>출고</option><option>조정</option></select></label>
+      <label>검색<input id="lq" placeholder="품목, 거래처, 메모"></label>
+      <button type="button" id="copyLog">표 복사</button>
+      <span class="info" id="logInfo"></span>
+    </div>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>일자</th><th>구분</th><th>품목</th><th>창고</th><th class="r">수량</th><th>거래처·사유</th><th>메모</th><th></th></tr></thead>
+        <tbody id="logRows"></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="note">표 복사는 탭으로 구분된 텍스트로 복사되어 엑셀에 그대로 붙여넣을 수 있습니다. 실제 납품 버전은 서버 DB에 저장되어 여러 명이 동시에 사용합니다.</p>
+</main>
+
+<dialog id="itemDlg">
+  <form id="itemForm" class="f" autocomplete="off">
+    <h2 class="wide" id="itemTitle">품목 추가</h2>
+    <label>품목코드<input id="fCode" required></label>
+    <label>품목명<input id="fName" required></label>
+    <label>규격<input id="fSpec"></label>
+    <label>단위<input id="fUnit" value="개"></label>
+    <label>단가(원)<input id="fPrice" type="number" min="0" step="1" inputmode="numeric"></label>
+    <label>안전재고<input id="fSafe" type="number" min="0" step="1" inputmode="numeric"></label>
+    <p class="msg" id="itemMsg" role="alert"></p>
+    <div class="row wide"><button type="button" data-close>취소</button><button class="pri" type="submit">저장</button></div>
+  </form>
+</dialog>
+
+<dialog id="textDlg">
+  <form id="textForm">
+    <h2 id="textTitle"></h2>
+    <p class="hint" id="textHint"></p>
+    <label><span class="hint">내용</span><textarea id="textArea"></textarea></label>
+    <p class="msg" id="textMsg" role="alert"></p>
+    <div class="row"><button type="button" data-close>닫기</button><button class="pri" type="submit" id="textOk">적용</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" id="toastUndo">실행취소</button></div>
+
+<script>
+{
+const KEY='inv-demo-v1',TABKEY='inv-demo-tab',WH=['본사창고','제2창고'],TYPES=['입고','출고','조정'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('ko-KR');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=()=>ymd(new Date());
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+function seed(){
+  const items=[
+    {code:'RM-001',name:'밀가루 박력분',spec:'20kg 포대',unit:'포대',price:28000,safe:10},
+    {code:'RM-002',name:'백설탕',spec:'15kg 포대',unit:'포대',price:21000,safe:8},
+    {code:'RM-003',name:'무염버터',spec:'450g',unit:'개',price:9800,safe:40},
+    {code:'RM-004',name:'계란 특란',spec:'30구 판',unit:'판',price:8500,safe:20},
+    {code:'PK-001',name:'선물상자',spec:'300×200×150',unit:'개',price:650,safe:200},
+    {code:'PK-002',name:'OPP 개별포장지',spec:'100매 묶음',unit:'묶음',price:3200,safe:30},
+    {code:'PK-003',name:'제품 라벨',spec:'1,000매 롤',unit:'롤',price:12000,safe:6},
+    {code:'FG-001',name:'버터쿠키 세트',spec:'12입',unit:'세트',price:15000,safe:60},
+    {code:'FG-002',name:'마들렌 세트',spec:'6입',unit:'세트',price:9000,safe:50},
+    {code:'FG-003',name:'휘낭시에 세트',spec:'8입',unit:'세트',price:12000,safe:40}
+  ];
+  const r=rng(20261215),tx=[],st={},now=new Date();let id=0;
+  const push=(date,type,code,wh,qty,partner,memo)=>{if(!qty)return;tx.push({id:++id,date,type,code,wh,qty,partner,memo,at:Date.now()});st[code+'|'+wh]=(st[code+'|'+wh]||0)+qty};
+  const have=(c,w)=>st[c+'|'+w]||0;
+  const d0=ymd(addDays(now,-20));
+  const open={'RM-001':40,'RM-002':30,'RM-003':260,'RM-004':60,'PK-001':900,'PK-002':90,'PK-003':22,'FG-001':180,'FG-002':150,'FG-003':90};
+  items.forEach(i=>push(d0,'조정',i.code,'본사창고',open[i.code],'기초재고',''));
+  push(d0,'조정','FG-001','제2창고',60,'기초재고','');
+  push(d0,'조정','FG-002','제2창고',40,'기초재고','');
+  const fgs=['FG-001','FG-002','FG-003'],cust=['다온마켓','샘플카페 본점','온라인 주문','가온상회'];
+  for(let k=-19;k<=0;k++){
+    const d=ymd(addDays(now,k));
+    if(k%4===0){
+      [['RM-001',15],['RM-002',10],['RM-004',20]].forEach(([c,q])=>push(d,'입고',c,'본사창고',q,'가나식자재',''));
+      [['PK-001',150],['PK-002',8]].forEach(([c,q])=>push(d,'입고',c,'본사창고',q,'다온포장',''));
+    }
+    if(r()<.75){
+      const fg=fgs[Math.floor(r()*3)],n=20+Math.floor(r()*30);
+      const use={'RM-001':Math.ceil(n/12),'RM-002':Math.ceil(n/18),'RM-003':Math.ceil(n/4),'RM-004':Math.ceil(n/10),'PK-001':n,'PK-002':Math.ceil(n/20),'PK-003':1};
+      Object.entries(use).forEach(([c,q])=>push(d,'출고',c,'본사창고',-Math.min(q,have(c,'본사창고')),'생산라인','생산 투입'));
+      push(d,'입고',fg,'본사창고',n,'생산라인','생산 완료');
+    }
+    const ns=1+Math.floor(r()*3);
+    for(let s=0;s<ns;s++){
+      const fg=fgs[Math.floor(r()*3)],w=r()<.7?'본사창고':'제2창고';
+      push(d,'출고',fg,w,-Math.min(have(fg,w),5+Math.floor(r()*25)),cust[Math.floor(r()*cust.length)],'');
+    }
+  }
+  const td=today();
+  [['RM-003',40],['PK-003',6]].forEach(([c,safe])=>{const h=have(c,'본사창고'),target=Math.floor(safe*.6);if(h>target)push(td,'출고',c,'본사창고',target-h,'생산라인','생산 투입')});
+  return{items,tx,seq:id};
+}
+
+let S,undoStack=[],tab='dash';
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items)&&Array.isArray(s.tx))return s}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function nextId(){S.seq=Math.max(S.seq||0,...S.tx.map(t=>t.id),0)+1;return S.seq}
+function commit(fn,text){undoStack.push(JSON.stringify(S));if(undoStack.length>30)undoStack.shift();fn();save();render();toast(text,true)}
+function undo(){const p=undoStack.pop();if(!p)return;S=JSON.parse(p);save();render();toast('실행취소했습니다.',false)}
+let tt;
+function toast(text,canUndo){$('#toastMsg').textContent=text;$('#toastUndo').hidden=!canUndo;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,5000)}
+function stockMap(){const m={};S.items.forEach(i=>m[i.code]={t:0,w:{}});S.tx.forEach(t=>{const o=m[t.code];if(!o)return;o.t+=t.qty;o.w[t.wh]=(o.w[t.wh]||0)+t.qty});return m}
+const sortedTx=()=>[...S.tx].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);
+const itemMap=()=>Object.fromEntries(S.items.map(i=>[i.code,i]));
+
+function rDash(m){
+  const val=S.items.reduce((a,i)=>a+Math.max(0,m[i.code].t)*i.price,0);
+  const low=S.items.filter(i=>m[i.code].t<i.safe).sort((a,b)=>m[a.code].t/(a.safe||1)-m[b.code].t/(b.safe||1));
+  const td=today(),tdn=S.tx.filter(t=>t.date===td&&t.type!=='조정').length;
+  $('#kpi').innerHTML=[['등록 품목',fmt(S.items.length)+'개',''],['재고 금액',fmt(val)+'원',''],['안전재고 미달',low.length+'개',low.length?'warn':''],['오늘 입출고',tdn+'건','']].map(([l,v,c])=>`<div class="k ${c}"><span>${l}</span><b class="num">${esc(v)}</b></div>`).join('');
+  $('#low').innerHTML=low.map(i=>{const t=m[i.code].t,p=Math.max(2,Math.min(100,t/(i.safe||1)*100));return`<li><div class="lt"><b>${esc(i.name)} <small class="hint">${esc(i.code)}</small></b><span>${fmt(t)} / ${fmt(i.safe)} ${esc(i.unit)}</span></div><div class="bar"><i style="width:${p}%"></i></div></li>`}).join('')||'<li class="empty">안전재고 미달 품목이 없습니다.</li>';
+  const price=Object.fromEntries(S.items.map(i=>[i.code,i.price])),now=new Date();
+  const agg=[...Array(14)].map((_,k)=>{const d=ymd(addDays(now,k-13));let a=0,b=0;S.tx.forEach(t=>{if(t.date!==d||t.type==='조정')return;const v=Math.abs(t.qty)*(price[t.code]||0);if(t.qty>0)a+=v;else b+=v});return{d,a,b}});
+  const mx=Math.max(1,...agg.flatMap(x=>[x.a,x.b]));
+  $('#chart').innerHTML=agg.map(x=>`<div class="col" title="${x.d} 입고 ${fmt(x.a)}원 · 출고 ${fmt(x.b)}원"><div class="bars"><i class="in" style="height:${x.a/mx*100}%"></i><i class="out" style="height:${x.b/mx*100}%"></i></div><span>${+x.d.slice(8)}</span></div>`).join('');
+  $('#whs').innerHTML=WH.map(w=>{const v=S.items.reduce((a,i)=>a+Math.max(0,m[i.code].w[w]||0)*i.price,0);return`<li><span>${w}</span><b class="num">${fmt(v)}원</b><div class="bar"><i style="width:${val?v/val*100:0}%"></i></div></li>`}).join('');
+}
+
+function rIO(m){
+  const sel=$('#ioItem'),cur=sel.value;
+  sel.innerHTML=S.items.map(i=>`<option value="${esc(i.code)}">${esc(i.code)} · ${esc(i.name)}</option>`).join('');
+  if(S.items.some(i=>i.code===cur))sel.value=cur;
+  $('#partners').innerHTML=[...new Set(S.tx.map(t=>t.partner).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+  rSide(m);
+}
+function rSide(m){
+  m=m||stockMap();
+  const i=S.items.find(x=>x.code===$('#ioItem').value);
+  if(!i){$('#side').innerHTML='<p class="empty">품목 탭에서 품목을 먼저 등록하세요.</p>';return}
+  const s=m[i.code],recent=sortedTx().filter(t=>t.code===i.code).slice(-6).reverse();
+  $('#side').innerHTML=`<h3>${esc(i.name)} <small>${esc(i.spec)}</small></h3><p class="big num ${s.t<i.safe?'warn':''}">${fmt(s.t)}<small> ${esc(i.unit)}</small></p><p class="mute">안전재고 ${fmt(i.safe)} ${esc(i.unit)} · 단가 ${fmt(i.price)}원${s.t<i.safe?' · <b class="neg">발주 필요</b>':''}</p><ul>${WH.map(w=>`<li><span>${w}</span><b>${fmt(s.w[w]||0)}</b></li>`).join('')}</ul><h4>최근 이력</h4><ul>${recent.map(t=>`<li><span>${esc(t.date.slice(5))} ${esc(t.type)} · ${esc(t.partner)}</span><b class="${t.qty<0?'neg':''}">${t.qty>0?'+':''}${fmt(t.qty)}</b></li>`).join('')||'<li class="empty">이력 없음</li>'}</ul>`;
+}
+
+function rItems(m){
+  const q=$('#iq').value.trim().toLowerCase();
+  const rows=S.items.filter(i=>!q||(i.code+' '+i.name+' '+i.spec).toLowerCase().includes(q));
+  $('#itemRows').innerHTML=rows.map(i=>{const t=m[i.code].t;return`<tr><td>${esc(i.code)}</td><td><b>${esc(i.name)}</b></td><td>${esc(i.spec)}</td><td>${esc(i.unit)}</td><td class="r">${fmt(i.price)}</td><td class="r">${fmt(i.safe)}</td><td class="r ${t<i.safe?'warn':''}">${fmt(t)}</td><td class="r">${fmt(Math.max(0,t)*i.price)}</td><td class="act"><button type="button" data-edit="${esc(i.code)}">수정</button><button type="button" data-del="${esc(i.code)}">삭제</button></td></tr>`}).join('')||`<tr><td colspan="9" class="empty">${S.items.length?'검색 결과가 없습니다.':'품목이 없습니다. 품목 추가 또는 엑셀에서 붙여넣기로 시작하세요.'}</td></tr>`;
+}
+
+let logRowsCache=[];
+function rLog(){
+  const f=$('#lf').value,t=$('#lt').value,ty=$('#ltype').value,q=$('#lq').value.trim().toLowerCase(),im=itemMap();
+  logRowsCache=sortedTx().reverse().filter(x=>(!f||x.date>=f)&&(!t||x.date<=t)&&(!ty||x.type===ty)&&(!q||(x.code+' '+(im[x.code]?.name||'')+' '+x.partner+' '+x.memo).toLowerCase().includes(q)));
+  const n=logRowsCache.length;
+  $('#logInfo').textContent=`${fmt(n)}건${n>300?' 중 최근 300건 표시':''}`;
+  $('#logRows').innerHTML=logRowsCache.slice(0,300).map(x=>`<tr><td>${esc(x.date)}</td><td><span class="tag t${TYPES.indexOf(x.type)}">${esc(x.type)}</span></td><td>${esc(im[x.code]?.name||x.code)}</td><td>${esc(x.wh)}</td><td class="r ${x.qty<0?'neg':''}">${x.qty>0?'+':''}${fmt(x.qty)}</td><td>${esc(x.partner)}</td><td>${esc(x.memo)}</td><td class="act"><button type="button" data-delx="${x.id}">삭제</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">조건에 맞는 이력이 없습니다.</td></tr>';
+}
+
+function render(){const m=stockMap();rDash(m);rIO(m);rItems(m);rLog();$('#undo').disabled=!undoStack.length}
+function showTab(t){tab=t;document.querySelectorAll('nav [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));['dash','io','items','log'].forEach(k=>$('#tab-'+k).hidden=k!==t);try{localStorage.setItem(TABKEY,t)}catch(e){}}
+
+async function copyText(txt,label){
+  try{await navigator.clipboard.writeText(txt);toast(label+' 복사했습니다. 엑셀이나 메모장에 붙여넣으세요.',false)}
+  catch(e){openText('직접 복사하기','아래 내용을 전체 선택(Ctrl+A) 후 복사(Ctrl+C)하세요.',txt,null);$('#textArea').select()}
+}
+let textApply=null;
+function openText(title,hint,val,apply){textApply=apply;$('#textTitle').textContent=title;$('#textHint').textContent=hint;$('#textArea').value=val;$('#textMsg').textContent='';$('#textOk').hidden=!apply;$('#textDlg').showModal()}
+const tsv=rows=>rows.map(r=>r.map(v=>String(v??'').replace(/[\t\n\r]/g,' ')).join('\t')).join('\n');
+const num=v=>{const n=Number(String(v??'').replace(/[,\s원]/g,''));return Number.isFinite(n)?n:0};
+
+S=load();
+try{tab=localStorage.getItem(TABKEY)||'dash'}catch(e){}
+WH.forEach(w=>$('#ioWh').insertAdjacentHTML('beforeend',`<option>${w}</option>`));
+$('#ioDate').value=today();
+
+document.querySelectorAll('nav [data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+$('#undo').addEventListener('click',undo);
+$('#toastUndo').addEventListener('click',undo);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+
+const ioMsg=t=>$('#ioMsg').textContent=t;
+document.querySelectorAll('input[name=ioType]').forEach(r=>r.addEventListener('change',()=>{$('#qtyLabel').textContent=r.value==='조정'?'실사 수량 (실제로 센 수량)':'수량';ioMsg('')}));
+$('#ioItem').addEventListener('change',()=>rSide());
+$('#scan').addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;e.preventDefault();
+  const v=e.target.value.trim();if(!v)return;
+  const it=S.items.find(i=>i.code.toUpperCase()===v.toUpperCase())||S.items.find(i=>i.name===v);
+  if(!it){ioMsg(`'${v}' 품목을 찾을 수 없습니다.`);return}
+  $('#ioItem').value=it.code;rSide();e.target.value='';ioMsg('');$('#ioQty').focus();
+});
+$('#ioForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const type=document.querySelector('input[name=ioType]:checked').value,code=$('#ioItem').value,wh=$('#ioWh').value,q=Number($('#ioQty').value),date=$('#ioDate').value||today();
+  const it=S.items.find(i=>i.code===code);
+  if(!it)return ioMsg('품목을 선택하세요.');
+  if(!Number.isInteger(q)||q<0||(type!=='조정'&&q===0))return ioMsg('수량은 1 이상의 정수로 입력하세요.');
+  const h=stockMap()[code].w[wh]||0;
+  if(type==='출고'&&q>h)return ioMsg(`재고 부족: ${wh} 현재 ${fmt(h)} ${it.unit}`);
+  const qty=type==='입고'?q:type==='출고'?-q:q-h;
+  if(type==='조정'&&qty===0)return ioMsg('실사 수량이 장부 재고와 같아 조정할 차이가 없습니다.');
+  const partner=$('#ioPartner').value.trim()||(type==='조정'?'재고 실사':''),memo=$('#ioMemo').value.trim();
+  commit(()=>S.tx.push({id:nextId(),date,type,code,wh,qty,partner,memo,at:Date.now()}),`${it.name} ${type} ${qty>0?'+':''}${fmt(qty)} ${it.unit} 등록`);
+  ioMsg('');$('#ioQty').value='';$('#ioMemo').value='';$('#scan').focus();
+});
+
+let editing=null;
+function openItem(code){
+  editing=code;const i=S.items.find(x=>x.code===code)||{code:'',name:'',spec:'',unit:'개',price:'',safe:''};
+  $('#itemTitle').textContent=code?'품목 수정':'품목 추가';
+  [['fCode','code'],['fName','name'],['fSpec','spec'],['fUnit','unit'],['fPrice','price'],['fSafe','safe']].forEach(([id,k])=>$('#'+id).value=i[k]);
+  $('#itemMsg').textContent='';$('#itemDlg').showModal();$('#fCode').focus();
+}
+$('#addItem').addEventListener('click',()=>openItem(null));
+$('#itemForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const n={code:$('#fCode').value.trim(),name:$('#fName').value.trim(),spec:$('#fSpec').value.trim(),unit:$('#fUnit').value.trim()||'개',price:num($('#fPrice').value),safe:num($('#fSafe').value)};
+  if(!n.code||!n.name)return $('#itemMsg').textContent='품목코드와 품목명은 필수입니다.';
+  if(n.code!==editing&&S.items.some(i=>i.code===n.code))return $('#itemMsg').textContent='이미 있는 품목코드입니다.';
+  const old=editing;
+  commit(()=>{if(old){const idx=S.items.findIndex(i=>i.code===old);S.items[idx]=n;if(old!==n.code)S.tx.forEach(t=>{if(t.code===old)t.code=n.code})}else S.items.push(n)},`${n.name} ${old?'수정':'추가'}`);
+  $('#itemDlg').close();
+});
+$('#itemRows').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]');
+  if(ed)openItem(ed.dataset.edit);
+  if(dl){const c=dl.dataset.del,it=S.items.find(i=>i.code===c),cnt=S.tx.filter(t=>t.code===c).length;commit(()=>{S.items=S.items.filter(i=>i.code!==c);S.tx=S.tx.filter(t=>t.code!==c)},`${it.name} 삭제${cnt?` (이력 ${cnt}건 포함)`:''}`)}
+});
+$('#iq').addEventListener('input',()=>rItems(stockMap()));
+$('#copyItems').addEventListener('click',()=>{const m=stockMap();copyText(tsv([['코드','품목명','규격','단위','단가','안전재고','현재고','재고금액'],...S.items.map(i=>[i.code,i.name,i.spec,i.unit,i.price,i.safe,m[i.code].t,Math.max(0,m[i.code].t)*i.price])]),'품목표를')});
+$('#bulk').addEventListener('click',()=>openText('엑셀에서 붙여넣기','엑셀에서 코드 · 품목명 · 규격 · 단위 · 단가 · 안전재고 순서의 열을 선택해 복사한 뒤 붙여넣으세요. 첫 줄이 제목이면 자동으로 건너뜁니다. 같은 코드는 내용이 갱신됩니다.','',txt=>{
+  const rows=txt.split(/\r?\n/).map(l=>l.split(l.includes('\t')?'\t':',').map(s=>s.trim())).filter(r=>r.length>=2&&r[0]&&r[1]&&!/코드|code/i.test(r[0]));
+  if(!rows.length)return'읽을 수 있는 행이 없습니다. 코드와 품목명 열이 있는지 확인하세요.';
+  let add=0,upd=0;
+  commit(()=>rows.forEach(r=>{const n={code:r[0],name:r[1],spec:r[2]||'',unit:r[3]||'개',price:num(r[4]),safe:num(r[5])};const idx=S.items.findIndex(i=>i.code===n.code);if(idx>=0){S.items[idx]=n;upd++}else{S.items.push(n);add++}}),`품목 ${rows.length}행 반영`);
+  toast(`품목 ${add}개 추가, ${upd}개 갱신했습니다.`,true);
+}));
+
+['#lf','#lt','#ltype','#lq'].forEach(s=>$(s).addEventListener('input',rLog));
+$('#logRows').addEventListener('click',e=>{const b=e.target.closest('[data-delx]');if(!b)return;const id=+b.dataset.delx;commit(()=>S.tx=S.tx.filter(t=>t.id!==id),'이력 1건 삭제')});
+$('#copyLog').addEventListener('click',()=>{const im=itemMap();copyText(tsv([['일자','구분','품목코드','품목명','창고','수량','거래처·사유','메모'],...logRowsCache.map(x=>[x.date,x.type,x.code,im[x.code]?.name||'',x.wh,x.qty,x.partner,x.memo])]),'이력을')});
+
+$('#textForm').addEventListener('submit',e=>{e.preventDefault();if(!textApply)return $('#textDlg').close();const err=textApply($('#textArea').value);if(typeof err==='string')$('#textMsg').textContent=err;else $('#textDlg').close()});
+$('#backup').addEventListener('click',()=>copyText(JSON.stringify(S),'백업 데이터를'));
+$('#restore').addEventListener('click',()=>openText('백업 복원','백업 복사로 저장해 둔 내용을 붙여넣으세요. 현재 데이터는 실행취소로 되돌릴 수 있습니다.','',txt=>{
+  let d;try{d=JSON.parse(txt)}catch(e){return'백업 형식이 아닙니다.'}
+  if(!d||!Array.isArray(d.items)||!Array.isArray(d.tx))return'품목·이력 데이터가 없습니다.';
+  commit(()=>S=d,'백업에서 복원했습니다.');
+}));
+$('#reset').addEventListener('click',()=>commit(()=>S=seed(),'샘플 데이터로 초기화했습니다.'));
+$('#blank').addEventListener('click',()=>{commit(()=>S={items:[],tx:[],seq:0},'빈 상태로 시작합니다. 품목 탭에서 등록하세요.');showTab('items')});
+
+render();showTab(tab);
+}
+</script>
+</body>
+</html>
